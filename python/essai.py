@@ -1,5 +1,183 @@
-while True:
-    n=int(input("Entrer un nombre > 10: "))
-    if n>0:
-        break
-print(f"le nombre entré est: {n}")
+# ==============================================================================
+# 1. DESIGN DES DONNÉES : Initialisation du tableau d'enregistrements (Records)
+# ==============================================================================
+# Chaque élément est un dictionnaire (Record) représentant un médicament.
+# Le tableau (Array) regroupe exactement vos 5 données de test.
+stock_pharmacie = [
+    {"id": 101, "nom": "Paracetamol", "quantite": 50, "prix": 500},
+    {"id": 102, "nom": "Amoxicilline", "quantite": 12, "prix": 2500},
+    {"id": 103, "nom": "Artesunate", "quantite": 25, "prix": 1800},
+    {"id": 104, "nom": "Ibuprofene", "quantite": 8, "prix": 900},
+    {"id": 105, "nom": "Vitamine C", "quantite": 30, "prix": 400}
+]
+
+
+# ==============================================================================
+# 2. FONCTIONS DE GESTION (Tâche unique, Boucles et Conditions)
+# ==============================================================================
+
+def vendre_medicament(tableau, nom_recherche, quantite_demandee):
+    """
+    Tâche : Gérer la vente d'un médicament en mettant à jour son stock.
+    Contrôle de flux : Utilise une boucle 'for' et des conditions 'if/else'.
+    """
+    for produit in tableau:
+        # .lower() permet de ne pas être bloqué par les majuscules/minuscules
+        if produit["nom"].lower() == nom_recherche.lower():
+            # Condition de vérification du stock disponible
+            if produit["quantite"] >= quantite_demandee:
+                produit["quantite"] -= quantite_demandee
+                print(f"✅ VENTE RÉUSSIE : {quantite_demandee} boite(s) de {produit['nom']} vendue(s).")
+                print(f"   Nouveau stock pour ce produit : {produit['quantite']}")
+            else:
+                print(f"❌ ÉCHEC : Stock insuffisant pour {produit['nom']}. Restant : {produit['quantite']}.")
+            return # On quitte la fonction dès que le produit est traité
+            
+    print(f"⚠️ ERREUR : Le médicament '{nom_recherche}' n'existe pas en pharmacie.")
+
+
+def calculer_valeur_totale(tableau):
+    """
+    Tâche : Calculer et afficher la valeur financière totale du stock.
+    Contrôle de flux : Boucle 'for' pour accumuler les prix.
+    """
+    total_general = 0
+    print("\n--- ÉTAT FINANCIER DU STOCK ---")
+    for produit in tableau:
+        valeur_produit = produit["quantite"] * produit["prix"]
+        print(f"• {produit['nom']} : {produit['quantite']} boîtes x {produit['prix']} FCFA = {valeur_produit} FCFA")
+        total_general += valeur_produit
+    print(f"👉 Valeur totale du stock de la pharmacie : {total_general} FCFA\n")
+
+
+# ==============================================================================
+# 3. FONCTION DE RECHERCHE LINÉAIRE (Exigence n°4)
+# ==============================================================================
+def chercher_medicament_lineaire(tableau, nom_recherche):
+    """
+    Tâche : Rechercher un médicament par son nom (parcours séquentiel).
+    """
+    for produit in tableau:
+        if produit["nom"].lower() == nom_recherche.lower():
+            return produit  # Retourne l'enregistrement complet s'il est trouvé
+    return None  # Retourne None si le produit n'existe pas
+
+
+# ==============================================================================
+# 4. FONCTION DE TRI À BULLES (Exigence n°5)
+# ==============================================================================
+def tri_a_bulles_quantite(tableau):
+    """
+    Tâche : Trier le tableau en place par quantité croissante.
+    Contrôle de flux : Deux boucles imbriquées et une condition de permutation.
+    """
+    n = len(tableau)
+    # Boucle externe pour répéter les passages
+    for i in range(n):
+        # Boucle interne pour comparer les éléments adjacents
+        for j in range(0, n - i - 1):
+            # Condition : Si l'élément actuel est plus grand que le suivant, on permute
+            if tableau[j]["quantite"] > tableau[j + 1]["quantite"]:
+                # Syntaxe Python pour permuter deux variables proprement : (A, B = B, A)
+                tableau[j], tableau[j + 1] = tableau[j + 1], tableau[j]
+
+
+# ==============================================================================
+# 5. FONCTION POUR AFFICHER LES MÉDICAMENTS DISPONIBLES
+# ==============================================================================
+def afficher_medicaments(tableau):
+    """Affiche la liste de tous les médicaments disponibles"""
+    print("\n--- MÉDICAMENTS DISPONIBLES ---")
+    for i, produit in enumerate(tableau, 1):
+        print(f"{i}. {produit['nom']:<15} | ID: {produit['id']} | Stock: {produit['quantite']} | Prix: {produit['prix']} FCFA")
+
+
+# ==============================================================================
+# 6. MENU INTERACTIF POUR SIMULER LES VENTES
+# ==============================================================================
+def menu_simulation():
+    """Menu interactif pour tester les ventes et les opérations"""
+    while True:
+        print("\n" + "="*50)
+        print("📦 SYSTÈME DE GESTION DE PHARMACIE")
+        print("="*50)
+        print("1️⃣  - Vendre un médicament")
+        print("2️⃣  - Afficher le stock actuel")
+        print("3️⃣  - Rechercher un médicament")
+        print("4️⃣  - Voir la valeur totale du stock")
+        print("5️⃣  - Trier le stock par quantité")
+        print("6️⃣  - Réinitialiser le stock")
+        print("0️⃣  - Quitter")
+        print("="*50)
+        
+        choix = input("Choisissez une option (0-6) : ").strip()
+        
+        if choix == "1":
+            # Vendre un médicament
+            afficher_medicaments(stock_pharmacie)
+            nom = input("\n🔍 Entrez le nom du médicament à vendre : ").strip()
+            try:
+                quantite = int(input("📊 Quantité à vendre : "))
+                if quantite > 0:
+                    vendre_medicament(stock_pharmacie, nom, quantite)
+                else:
+                    print("❌ La quantité doit être positive !")
+            except ValueError:
+                print("❌ Veuillez entrer un nombre valide !")
+        
+        elif choix == "2":
+            # Afficher le stock
+            print("\n=== ÉTAT ACTUEL DU STOCK ===")
+            for p in stock_pharmacie:
+                print(f"ID: {p['id']} | {p['nom']:<15} | Quantité: {p['quantite']:<3} | Prix: {p['prix']} FCFA")
+        
+        elif choix == "3":
+            # Rechercher un médicament
+            afficher_medicaments(stock_pharmacie)
+            nom = input("\n🔍 Entrez le nom du médicament à chercher : ").strip()
+            resultat = chercher_medicament_lineaire(stock_pharmacie, nom)
+            if resultat:
+                print(f"✅ Trouvé ! Détails : {resultat}")
+            else:
+                print(f"❌ Le médicament '{nom}' n'existe pas.")
+        
+        elif choix == "4":
+            # Valeur totale du stock
+            calculer_valeur_totale(stock_pharmacie)
+        
+        elif choix == "5":
+            # Trier par quantité
+            print("🔄 Tri en cours...")
+            tri_a_bulles_quantite(stock_pharmacie)
+            print("\n=== STOCK TRIÉ PAR QUANTITÉ (CROISSANTE) ===")
+            for p in stock_pharmacie:
+                print(f"ID: {p['id']} | {p['nom']:<15} | Quantité: {p['quantite']:<3} | Prix: {p['prix']} FCFA")
+        
+        elif choix == "6":
+            # Réinitialiser le stock
+            confirmation = input("⚠️  Êtes-vous sûr de vouloir réinitialiser ? (oui/non) : ").lower()
+            if confirmation == "oui":
+                stock_pharmacie.clear()
+                stock_pharmacie.extend([
+                    {"id": 101, "nom": "Paracetamol", "quantite": 50, "prix": 500},
+                    {"id": 102, "nom": "Amoxicilline", "quantite": 12, "prix": 2500},
+                    {"id": 103, "nom": "Artesunate", "quantite": 25, "prix": 1800},
+                    {"id": 104, "nom": "Ibuprofene", "quantite": 8, "prix": 900},
+                    {"id": 105, "nom": "Vitamine C", "quantite": 30, "prix": 400}
+                ])
+                print("✅ Stock réinitialisé !")
+        
+        elif choix == "0":
+            print("\n👋 Au revoir ! Fermeture du programme...")
+            break
+        
+        else:
+            print("❌ Option invalide ! Veuillez choisir entre 0 et 6.")
+
+
+# ==============================================================================
+# 7. DEMONSTRATION / SCRIPT DE TEST
+# ==============================================================================
+if __name__ == "__main__":
+    print("🎯 Bienvenue dans le simulateur de ventes de pharmacie !")
+    menu_simulation()
