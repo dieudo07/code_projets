@@ -92,9 +92,74 @@ def afficher_medicaments(tableau):
         print(f"{i}. {produit['nom']:<15} | ID: {produit['id']} | Stock: {produit['quantite']} | Prix: {produit['prix']} FCFA")
 
 
-# ==============================================================================
-# 6. MENU INTERACTIF POUR SIMULER LES VENTES
-# ==============================================================================
+# ===============================================================================
+# 6. FONCTIONS D'AJOUT ET DE SUPPRESSION
+# ===============================================================================
+def ajouter_medicament(tableau):
+    """Ajoute un nouveau médicament au stock après saisie utilisateur."""
+    try:
+        id_str = input("Entrez l'ID du produit (nombre) : ").strip()
+        produit_id = int(id_str)
+    except ValueError:
+        print("❌ ID invalide. Opération annulée.")
+        return
+
+    nom = input("Entrez le nom du médicament : ").strip()
+    if not nom:
+        print("❌ Nom vide. Opération annulée.")
+        return
+
+    # Vérifier l'unicité de l'ID ou du nom
+    for p in tableau:
+        if p["id"] == produit_id or p["nom"].lower() == nom.lower():
+            print("❌ Un produit avec ce nom ou cet ID existe déjà.")
+            return
+
+    try:
+        quantite = int(input("Quantité initiale : ").strip())
+        prix = int(input("Prix unitaire (FCFA) : ").strip())
+    except ValueError:
+        print("❌ Quantité ou prix invalide. Opération annulée.")
+        return
+
+    tableau.append({"id": produit_id, "nom": nom, "quantite": quantite, "prix": prix})
+    print(f"✅ Produit '{nom}' ajouté avec succès.")
+
+
+def supprimer_medicament(tableau):
+    """Supprime un médicament du stock en fonction du nom ou de l'ID."""
+    if not tableau:
+        print("⚠️ Le stock est vide.")
+        return
+
+    afficher_medicaments(tableau)
+    cle = input("Entrez le nom ou l'ID du produit à supprimer : ").strip()
+
+    # essayer par ID d'abord
+    cible = None
+    try:
+        id_cible = int(cle)
+        for p in tableau:
+            if p["id"] == id_cible:
+                cible = p
+                break
+    except ValueError:
+        # pas un entier, chercher par nom
+        for p in tableau:
+            if p["nom"].lower() == cle.lower():
+                cible = p
+                break
+
+    if cible:
+        tableau.remove(cible)
+        print(f"✅ Produit '{cible['nom']}' (ID: {cible['id']}) supprimé.")
+    else:
+        print("❌ Produit non trouvé. Aucune suppression effectuée.")
+
+
+# ===============================================================================
+# 7. MENU INTERACTIF POUR SIMULER LES VENTES (mis à jour)
+# ===============================================================================
 def menu_simulation():
     """Menu interactif pour tester les ventes et les opérations"""
     while True:
@@ -107,10 +172,12 @@ def menu_simulation():
         print("4️⃣  - Voir la valeur totale du stock")
         print("5️⃣  - Trier le stock par quantité")
         print("6️⃣  - Réinitialiser le stock")
+        print("7️⃣  - Ajouter un produit")
+        print("8️⃣  - Supprimer un produit")
         print("0️⃣  - Quitter")
         print("="*50)
         
-        choix = input("Choisissez une option (0-6) : ").strip()
+        choix = input("Choisissez une option (0-8) : ").strip()
         
         if choix == "1":
             # Vendre un médicament
@@ -167,12 +234,20 @@ def menu_simulation():
                 ])
                 print("✅ Stock réinitialisé !")
         
+        elif choix == "7":
+            # Ajouter un produit
+            ajouter_medicament(stock_pharmacie)
+        
+        elif choix == "8":
+            # Supprimer un produit
+            supprimer_medicament(stock_pharmacie)
+        
         elif choix == "0":
             print("\n👋 Au revoir ! Fermeture du programme...")
             break
         
         else:
-            print("❌ Option invalide ! Veuillez choisir entre 0 et 6.")
+            print("❌ Option invalide ! Veuillez choisir entre 0 et 8.")
 
 
 # ==============================================================================
