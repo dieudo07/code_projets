@@ -48,7 +48,7 @@ def generer_fiche_paie(tableau):
     
     for employe in tableau:
         # Calcul du pourcentage de réduction cumulé
-        pourcentage_coupe = employe["retards"] * TAXU_PENALITE_PAR_RETARD if 'TAXU_PENALITE_PAR_RETARD' in globals() else employe["retards"] * TAUX_PENALITE_PAR_RETARD
+        pourcentage_coupe = employe["retards"] * TAUX_PENALITE_PAR_RETARD
         
         # Structure conditionnelle pour appliquer ou non la retenue sur salaire
         if pourcentage_coupe > 0:
@@ -59,7 +59,7 @@ def generer_fiche_paie(tableau):
                   f"Pénalité: -{montant_penalite:>5.0f} FCFA ({pourcentage_coupe*100:>2.0f}%) | "
                   f"Net à payer: {salaire_net:>6.0f} FCFA")
         else:
-            print(f"• {employe['nom']:<16} | Retards: 0 | "
+            print(f"• {employe['nom']:<16} | Retards: {employe['retards']} | "
                   f"Pénalité: Aucun      ( 0%) | "
                   f"Net à payer: {employe['salaire_base']:>6.0f} FCFA")
     print("="*60 + "\n")

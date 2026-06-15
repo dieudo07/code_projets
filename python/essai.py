@@ -1,15 +1,81 @@
-# ==============================================================================
+import os
+
+# ============================================================================
 # 1. DESIGN DES DONNÉES : Initialisation du tableau d'enregistrements (Records)
-# ==============================================================================
+# ============================================================================
 # Chaque élément est un dictionnaire (Record) représentant un médicament.
 # Le tableau (Array) regroupe exactement vos 5 données de test.
-stock_pharmacie = [
-    {"id": 101, "nom": "Paracetamol", "quantite": 50, "prix": 500},
-    {"id": 102, "nom": "Amoxicilline", "quantite": 12, "prix": 2500},
-    {"id": 103, "nom": "Artesunate", "quantite": 25, "prix": 1800},
-    {"id": 104, "nom": "Ibuprofene", "quantite": 8, "prix": 900},
-    {"id": 105, "nom": "Vitamine C", "quantite": 30, "prix": 400}
-]
+STOCK_FILE = "stock_pharmacie.txt"
+TMP_STOCK_FILE = "stock_pharmacie.tmp"
+
+
+def initialiser_stock():
+    return [
+        {"id": 101, "nom": "Paracetamol", "quantite": 50, "prix": 500},
+        {"id": 102, "nom": "Amoxicilline", "quantite": 12, "prix": 2500},
+        {"id": 103, "nom": "Artesunate", "quantite": 25, "prix": 1800},
+        {"id": 104, "nom": "Ibuprofene", "quantite": 8, "prix": 900},
+        {"id": 105, "nom": "Vitamine C", "quantite": 30, "prix": 400}
+    ]
+
+
+def charger_stock():
+    """Charge le stock depuis un fichier texte, sinon retourne le stock initial."""
+    stock_initial = initialiser_stock()
+
+    if not os.path.exists(STOCK_FILE):
+        try:
+            with open(STOCK_FILE, "a", encoding="utf-8"):
+                pass
+        except Exception as e:
+            print(f"⚠️ Impossible de créer {STOCK_FILE} : {e}")
+        return stock_initial
+
+    try:
+        with open(STOCK_FILE, "r", encoding="utf-8") as f:
+            stock = []
+            for numero, ligne in enumerate(f, start=1):
+                ligne = ligne.strip()
+                if not ligne:
+                    continue
+                parts = ligne.split(";")
+                if len(parts) != 4:
+                    print(f"⚠️ Ligne {numero} invalide ignorée dans {STOCK_FILE} : {ligne}")
+                    continue
+                try:
+                    produit_id = int(parts[0])
+                    quantite = int(parts[2])
+                    prix = int(parts[3])
+                except ValueError:
+                    print(f"⚠️ Valeur invalide ignorée dans {STOCK_FILE} à la ligne {numero} : {ligne}")
+                    continue
+                nom = parts[1]
+                stock.append({"id": produit_id, "nom": nom, "quantite": quantite, "prix": prix})
+            if stock:
+                return stock
+    except Exception as e:
+        print(f"⚠️ Erreur lors du chargement du fichier de stock : {e}")
+
+    return stock_initial
+
+
+def sauvegarder_stock(stock):
+    """Écrit le stock dans un fichier texte de façon sûre."""
+    try:
+        with open(TMP_STOCK_FILE, "w", encoding="utf-8") as f:
+            for produit in stock:
+                f.write(f"{produit['id']};{produit['nom']};{produit['quantite']};{produit['prix']}\n")
+        os.replace(TMP_STOCK_FILE, STOCK_FILE)
+    except Exception as e:
+        print(f"⚠️ Erreur lors de la sauvegarde du stock : {e}")
+        try:
+            if os.path.exists(TMP_STOCK_FILE):
+                os.remove(TMP_STOCK_FILE)
+        except Exception:
+            pass
+
+
+stock_pharmacie = charger_stock()
 
 
 # ==============================================================================
@@ -29,10 +95,12 @@ def vendre_medicament(tableau, nom_recherche, quantite_demandee):
                 produit["quantite"] -= quantite_demandee
                 print(f"✅ VENTE RÉUSSIE : {quantite_demandee} boite(s) de {produit['nom']} vendue(s).")
                 print(f"   Nouveau stock pour ce produit : {produit['quantite']}")
+                sauvegarder_stock(tableau)
+                return
             else:
-                print(f"❌ ÉCHEC : Stock insuffisant pour {produit['nom']}. Restant : {produit['quantite']}.")
-            return # On quitte la fonction dès que le produit est traité
-            
+                print(f"❌ Stock insuffisant pour {produit['nom']} : il reste {produit['quantite']} boîte(s).")
+                return
+
     print(f"⚠️ ERREUR : Le médicament '{nom_recherche}' n'existe pas en pharmacie.")
 
 
@@ -45,20 +113,27 @@ def calculer_valeur_totale(tableau):
     print("\n--- ÉTAT FINANCIER DU STOCK ---")
     for produit in tableau:
         valeur_produit = produit["quantite"] * produit["prix"]
-        print(f"• {produit['nom']} : {produit['quantite']} boîtes x {produit['prix']} FCFA = {valeur_produit} FCFA")
+        print(f"• {produit['nom']} : {produit['quantite']} boîtes x {produit['prix']:,} FCFA = {valeur_produit:,} FCFA")
         total_general += valeur_produit
-    print(f"👉 Valeur totale du stock de la pharmacie : {total_general} FCFA\n")
+    print(f"👉 Valeur totale du stock de la pharmacie : {total_general:,} FCFA\n")
 
 
 # ==============================================================================
 # 3. FONCTION DE RECHERCHE LINÉAIRE (Exigence n°4)
 # ==============================================================================
-def chercher_medicament_lineaire(tableau, nom_recherche):
+def chercher_medicament_lineaire(tableau, recherche):
     """
-    Tâche : Rechercher un médicament par son nom (parcours séquentiel).
+    Tâche : Rechercher un médicament par son nom ou son ID.
     """
+    try:
+        identifiant = int(recherche)
+    except ValueError:
+        identifiant = None
+
     for produit in tableau:
-        if produit["nom"].lower() == nom_recherche.lower():
+        if identifiant is not None and produit["id"] == identifiant:
+            return produit
+        if produit["nom"].lower() == recherche.lower():
             return produit  # Retourne l'enregistrement complet s'il est trouvé
     return None  # Retourne None si le produit n'existe pas
 
@@ -123,6 +198,7 @@ def ajouter_medicament(tableau):
         return
 
     tableau.append({"id": produit_id, "nom": nom, "quantite": quantite, "prix": prix})
+    sauvegarder_stock(tableau)
     print(f"✅ Produit '{nom}' ajouté avec succès.")
 
 
@@ -152,6 +228,7 @@ def supprimer_medicament(tableau):
 
     if cible:
         tableau.remove(cible)
+        sauvegarder_stock(tableau)
         print(f"✅ Produit '{cible['nom']}' (ID: {cible['id']}) supprimé.")
     else:
         print("❌ Produit non trouvé. Aucune suppression effectuée.")
@@ -174,6 +251,7 @@ def menu_simulation():
         print("6️⃣  - Réinitialiser le stock")
         print("7️⃣  - Ajouter un produit")
         print("8️⃣  - Supprimer un produit")
+        print("9️⃣  - Enregistrer et quitter")
         print("0️⃣  - Quitter")
         print("="*50)
         
@@ -201,12 +279,12 @@ def menu_simulation():
         elif choix == "3":
             # Rechercher un médicament
             afficher_medicaments(stock_pharmacie)
-            nom = input("\n🔍 Entrez le nom du médicament à chercher : ").strip()
-            resultat = chercher_medicament_lineaire(stock_pharmacie, nom)
+            recherche = input("\n🔍 Entrez le nom ou l'ID du médicament à chercher : ").strip()
+            resultat = chercher_medicament_lineaire(stock_pharmacie, recherche)
             if resultat:
                 print(f"✅ Trouvé ! Détails : {resultat}")
             else:
-                print(f"❌ Le médicament '{nom}' n'existe pas.")
+                print(f"❌ Le médicament '{recherche}' n'existe pas.")
         
         elif choix == "4":
             # Valeur totale du stock
@@ -232,7 +310,8 @@ def menu_simulation():
                     {"id": 104, "nom": "Ibuprofene", "quantite": 8, "prix": 900},
                     {"id": 105, "nom": "Vitamine C", "quantite": 30, "prix": 400}
                 ])
-                print("✅ Stock réinitialisé !")
+                sauvegarder_stock(stock_pharmacie)
+                print("✅ Stock réinitialisé et sauvegardé !")
         
         elif choix == "7":
             # Ajouter un produit
@@ -242,12 +321,18 @@ def menu_simulation():
             # Supprimer un produit
             supprimer_medicament(stock_pharmacie)
         
+        elif choix == "9":
+            # Enregistrer et quitter
+            sauvegarder_stock(stock_pharmacie)
+            print("✅ Stock sauvegardé. Fermeture du programme...")
+            break
+        
         elif choix == "0":
             print("\n👋 Au revoir ! Fermeture du programme...")
             break
         
         else:
-            print("❌ Option invalide ! Veuillez choisir entre 0 et 8.")
+            print("❌ Option invalide ! Veuillez choisir entre 0 et 9.")
 
 
 # ==============================================================================

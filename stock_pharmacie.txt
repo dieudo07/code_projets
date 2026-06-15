@@ -1,0 +1,6 @@
+101;Paracetamol;50;500
+102;Amoxicilline;12;2500
+103;Artesunate;25;1800
+104;Ibuprofene;8;900
+105;Vitamine C;30;400
+106;Aspirine;60;1500
